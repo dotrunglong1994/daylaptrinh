@@ -159,7 +159,7 @@ export default function Worksheet(props: {
                   {items.map((it) => (
                     <li key={itemKey(it)}>
                       <span className="muted">{it.q}</span>
-                      {it.pic && <span className="ws-pic small" dangerouslySetInnerHTML={{ __html: it.pic }} />} → <b>{it.a}</b>
+                      {(it.apic ?? it.pic) && <span className="ws-pic small" dangerouslySetInnerHTML={{ __html: it.apic ?? it.pic ?? "" }} />} → <b>{it.a}</b>
                     </li>
                   ))}
                 </ul>

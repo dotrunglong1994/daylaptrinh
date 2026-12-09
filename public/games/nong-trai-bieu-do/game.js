@@ -73,6 +73,140 @@ function questionOptions(level, q) {
   for (const v of near) if (opts.length < 4 && v !== null && v > 0 && Number.isInteger(v) && !opts.includes(v)) opts.push(v);
   return opts;
 }
+
+/* ---------- Phiếu bài tập in ra giấy ---------- */
+// Hình đen trắng bằng thuộc tính SVG (cột tô xám). Con vật vẽ bằng emoji, in đen trắng vẫn nhận ra.
+// data-size: CSS của phiếu giữ đúng cỡ width/height của hình (không ép về ô vuông như hình bánh).
+const svgOpen = (w, h) => `<svg data-size viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">`;
+const txt = (x, y, s, size = 13, anchor = 'middle') =>
+  `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" fill="#000">${s}</text>`;
+
+// Biểu đồ cột: filled = false là khung trống để bé tô cột. top: số lớn nhất trên trục.
+function barPrintSvg(counts, scale, top, filled) {
+  const keys = Object.keys(counts);
+  const rows = top / scale;
+  const rh = Math.max(14, Math.min(22, 150 / rows));
+  const L = 36;
+  const cw = 72;
+  const T = 10;
+  const w = L + keys.length * cw + 10;
+  const h = T + rows * rh + 44;
+  const y0 = T + rows * rh;
+  let s = svgOpen(w, h);
+  for (let i = 0; i <= rows; i++) {
+    const y = y0 - i * rh;
+    s += `<line x1="${L}" y1="${y}" x2="${w - 10}" y2="${y}" stroke="#999" stroke-width="0.8" stroke-dasharray="3 3"/>`;
+    s += txt(L - 6, y + 4, i * scale, 12, 'end');
+  }
+  s += `<line x1="${L}" y1="${T - 4}" x2="${L}" y2="${y0}" stroke="#000" stroke-width="1.5"/>`;
+  s += `<line x1="${L}" y1="${y0}" x2="${w - 6}" y2="${y0}" stroke="#000" stroke-width="1.5"/>`;
+  keys.forEach((k, i) => {
+    const cx = L + i * cw + cw / 2;
+    if (filled) {
+      const bh = (counts[k] / scale) * rh;
+      s += `<rect x="${cx - 18}" y="${y0 - bh}" width="36" height="${bh}" fill="#9e9e9e" stroke="#000" stroke-width="1.2"/>`;
+    }
+    s += txt(cx, y0 + 20, ANIMALS[k][0], 16) + txt(cx, y0 + 37, ANIMALS[k][1], 13);
+  });
+  return `${s}</svg>`;
+}
+
+// Biểu đồ tranh: mỗi hàng một loại. filled = false là hàng trống để bé vẽ hình tròn.
+function picturePrintSvg(counts, scale, maxIcons, filled) {
+  const keys = Object.keys(counts);
+  const L = 78;
+  const iw = 28;
+  const rh = 34;
+  const w = L + maxIcons * iw + 12;
+  const h = keys.length * rh + 30;
+  let s = svgOpen(w, h);
+  keys.forEach((k, i) => {
+    const y = i * rh;
+    s += `<rect x="0" y="${y}" width="${w}" height="${rh}" fill="none" stroke="#000" stroke-width="1"/>`;
+    s += `<line x1="${L}" y1="${y}" x2="${L}" y2="${y + rh}" stroke="#000" stroke-width="1"/>`;
+    s += txt(6, y + 22, `${ANIMALS[k][0]} ${ANIMALS[k][1]}`, 14, 'start');
+    if (filled) for (let j = 0; j < counts[k] / scale; j++) s += txt(L + 16 + j * iw, y + 24, ANIMALS[k][0], 20);
+  });
+  s += txt(0, keys.length * rh + 22, `Mỗi ${filled ? 'hình' : '○'} = ${scale} con`, 14, 'start');
+  return `${s}</svg>`;
+}
+
+// Cánh đồng để bé đếm: con vật rải trên lưới 8 cột, mỗi con một ô
+function fieldPrintSvg(counts, rnd) {
+  const items = Object.entries(counts).flatMap(([k, n]) => Array(n).fill(k));
+  const cols = 8;
+  const rows = Math.ceil(items.length / cols) + 1;
+  const cells = Array.from({ length: cols * rows }, (_, i) => i);
+  for (let i = cells.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [cells[i], cells[j]] = [cells[j], cells[i]];
+  }
+  const cs = 36;
+  let s = svgOpen(cols * cs + 8, rows * cs + 8);
+  s += `<rect x="1" y="1" width="${cols * cs + 6}" height="${rows * cs + 6}" rx="10" fill="none" stroke="#000" stroke-width="1.2"/>`;
+  items.forEach((k, i) => {
+    const c = cells[i];
+    const x = 4 + (c % cols) * cs + cs / 2 + (rnd() - 0.5) * 8;
+    const y = 4 + Math.floor(c / cols) * cs + cs / 2 + 8 + (rnd() - 0.5) * 6;
+    s += txt(x.toFixed(1), y.toFixed(1), ANIMALS[k][0], 22);
+  });
+  return `${s}</svg>`;
+}
+
+const sideBySide = (a, b) => `<span style="display:inline-flex;flex-wrap:wrap;gap:18px;align-items:flex-start">${a}${b}</span>`;
+
+// Số lớn nhất trên trục / số hình tối đa một hàng, theo mỗi hình (mỗi ô) ứng với mấy con
+const PRINT_TOP = { 1: 10, 2: 12, 5: 50, 10: 70 };
+
+/** Số con mới cho một màn: cùng số loại, cùng scale, mỗi loại một số khác nhau (để "nhiều nhất" chỉ có một đáp án). */
+function printCounts(L, rnd) {
+  const ri = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
+  const n = Object.keys(L.counts).length;
+  const s = L.scale;
+  const top = PRINT_TOP[s];
+  const lo = L.read ? 1 : s === 1 ? 2 : 1;
+  const hi = L.read ? top / s - 1 : s === 1 ? 9 : 6;
+  const needAvg = L.questions.some((q) => q.q === 'avg');
+  for (;;) {
+    const kinds = Object.keys(ANIMALS).map((k) => [rnd(), k]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]);
+    const vals = kinds.map(() => ri(lo, hi) * s);
+    const t = vals.reduce((a, b) => a + b, 0);
+    if (new Set(vals).size < n || (!L.read && t > 30) || (needAvg && t % n)) continue;
+    return Object.fromEntries(kinds.map((k, i) => [k, vals[i]]));
+  }
+}
+
+/** Câu in phiếu bài tập: màn tự vẽ thì một nửa là "đếm rồi vẽ biểu đồ", còn lại đọc biểu đồ vẽ sẵn. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- trang /phieu-bai-tap gọi hàm này
+function printRound(levelIdx, rnd = Math.random) {
+  const L0 = LEVELS[levelIdx];
+  const counts = printCounts(L0, rnd);
+  const L = { ...L0, counts };
+  const keys = Object.keys(counts);
+  const top = PRINT_TOP[L.scale];
+  const chart = (filled) => (L.chart === 'cot' ? barPrintSvg(counts, L.scale, top, filled) : picturePrintSvg(counts, L.scale, top / L.scale, filled));
+  if (!L.read && rnd() < 0.5) {
+    const how = L.chart === 'cot'
+      ? `vẽ biểu đồ cột: tô mỗi cột cao bằng số con${L.scale > 1 ? ` (mỗi ô là ${L.scale} con)` : ''}`
+      : `vẽ biểu đồ tranh: vẽ mỗi ○ vào hàng của con vật${L.scale > 1 ? `, mỗi ○ là ${L.scale} con` : ''}`;
+    return {
+      q: `Đếm con vật trên cánh đồng rồi ${how}.`,
+      a: keys.map((k) => `${ANIMALS[k][1]} ${counts[k]}`).join(', '),
+      pic: sideBySide(fieldPrintSvg(counts, rnd), chart(false)),
+      apic: chart(true),
+    };
+  }
+  const types = [...new Set(L.questions.map((q) => q.q))];
+  const type = types[Math.floor(rnd() * types.length)];
+  const q = { q: type };
+  if (type === 'count') q.a = keys[Math.floor(rnd() * keys.length)];
+  if (type === 'diff') {
+    const [a, b] = keys.map((k) => [rnd(), k]).sort((x, y) => x[0] - y[0]).slice(0, 2).map((x) => x[1]);
+    [q.a, q.b] = counts[a] > counts[b] ? [a, b] : [b, a];
+  }
+  const ans = answerOf(L, q);
+  return { q: questionText(L, q), a: typeof ans === 'string' ? ANIMALS[ans][1] : `${ans} con`, pic: chart(true) };
+}
 // LEVELS-END
 
 const $ = (s) => document.querySelector(s);

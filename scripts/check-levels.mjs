@@ -318,6 +318,20 @@ function seeded(seed) {
     });
     report(animalsOk && scaleOk && fieldOk && qOk, `Màn ${i + 1}: biểu đồ ${L.chart}, ${counts.length} loại, ${L.questions.length} câu hỏi`);
   });
+  // Phiếu bài tập: số con sinh ngẫu nhiên vẫn đúng luật của màn và nằm gọn trong trục của biểu đồ in
+  const { printCounts, PRINT_TOP } = loadSection("nong-trai-bieu-do/game.js", ["printCounts", "PRINT_TOP"]);
+  const rnd = seeded(7);
+  LEVELS.forEach((L, i) => {
+    let bad = 0;
+    for (let n = 0; n < 2000; n++) {
+      const c = printCounts(L, rnd);
+      const v = Object.values(c);
+      const t = v.reduce((a, b) => a + b, 0);
+      if (v.length !== Object.keys(L.counts).length || new Set(v).size !== v.length || v.some((x) => x <= 0 || x % L.scale || x > PRINT_TOP[L.scale]) ||
+        (!L.read && t > 30) || (L.questions.some((q) => q.q === "avg") && t % v.length)) bad++;
+    }
+    report(!bad, `Phiếu màn ${i + 1}: 2000 bộ số con, ${bad} bộ lỗi`);
+  });
 }
 
 /* ---------- Thợ Dệt Hoa Văn ---------- */

@@ -1,15 +1,16 @@
 // Phiếu bài tập in ra giấy: lấy câu tương tự từ chính game. Game có câu chữ khai báo printRound(levelIdx, rand)
 // trong đoạn LEVELS của game.js (không đụng DOM), trả về { q, a } hoặc null nếu câu đó cần hình vẽ. Câu có hình in được
-// thì trả thêm pic: chuỗi SVG (vd. bánh chia phần của Chia Bánh Pizza), vẽ màu đen trắng bằng thuộc tính, không dùng class.
+// thì trả thêm pic: chuỗi SVG (vd. bánh chia phần của Chia Bánh Pizza, biểu đồ của Nông Trại Biểu Đồ), vẽ màu đen trắng bằng thuộc tính, không dùng class.
 
 /** Game có printRound. Thêm id vào đây khi viết printRound cho game mới. */
 export const PRINTABLE = new Set(["nha-may-cuu-chuong", "tham-tu-de-bai", "kiem-tra", "xuong-hinh", "duong-dua-van-toc", "tau-hoa-so", "cua-hang-giam-gia",
   "ban-bong-so", "dong-ho", "sieu-thi-mini", "xay-cau", "bep-can-dong", "can-thang-bang", "khu-vuon-dien-tich", "hop-lap-phuong",
   "to-lich-nha-be", "hu-keo-may-man", "thuoc-do-goc", "bong-den-nhi-phan", "tau-danh-sach", "cong-logic", "robot-nha-kho", "den-giao-thong",
-  "chia-banh-pizza",
+  "chia-banh-pizza", "nong-trai-bieu-do",
 ]);
 
-export type PrintItem = { q: string; a: string; pic?: string };
+/** apic: hình ở trang đáp án (vd. biểu đồ đã vẽ đúng), không có thì dùng lại pic */
+export type PrintItem = { q: string; a: string; pic?: string; apic?: string };
 
 /** Khóa phân biệt câu: cùng lời hỏi nhưng khác hình vẫn là câu khác */
 export const itemKey = (it: PrintItem) => it.q + (it.pic ?? "");
