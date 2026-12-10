@@ -43,11 +43,10 @@ export default function Worksheet(props: {
     Promise.all(
       printable.map(async (skill) => {
         const printer = await loadPrinter(skill.g);
-        return {
-          skill,
-          wrong: wrongItems(printer, skill.l, skill.recent),
-          items: printer ? makeItems(printer.round, skill.l, PER_SKILL, skill.recent) : [],
-        };
+        const wrong = wrongItems(printer, skill.l, skill.recent);
+        // Câu luyện thêm không lặp lại câu bé đã sai (so cả lời hỏi gốc lẫn câu in lại kèm hình)
+        const skip = [...skill.recent, ...wrong.map(itemKey)];
+        return { skill, wrong, items: printer ? makeItems(printer.round, skill.l, PER_SKILL, skip) : [] };
       }),
     ).then((list) => {
       if (alive) setSheets({ key, list });

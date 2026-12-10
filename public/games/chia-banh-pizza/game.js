@@ -56,6 +56,24 @@ const twoPizzas = (a, b) =>
   `<span style="display:inline-flex;gap:28px">${[a, b].map(([n, d]) =>
     `<span style="display:inline-flex;flex-direction:column;align-items:center">${pizzaPrintSvg(d, range(0, n - 1))}<b>${n}/${d}</b></span>`).join('')}</span>`;
 
+// Các dạng câu in phiếu (dùng cho câu luyện thêm và câu bé đã sai)
+const paintItem = (num, den) => ({ q: `Tô màu ${num}/${den} cái bánh.`, a: `Tô ${num} trong ${den} miếng`, pic: pizzaPrintSvg(den) });
+const readItem = (num, den, filled) => ({ q: 'Phần bánh tô màu là phân số nào?', a: `${num}/${den}`, pic: pizzaPrintSvg(den, filled) });
+const shareItem = (den) => ({
+  q: `${den} bạn chia đều 1 cái bánh. Mỗi bạn được mấy phần cái bánh? (Vẽ đường cắt lên bánh nếu cần.)`,
+  a: `1/${den}`,
+  pic: pizzaPrintSvg(den, [], false),
+});
+function compareItem(left, right) {
+  const diff = left[0] * right[1] - right[0] * left[1];
+  const sign = diff > 0 ? '>' : diff < 0 ? '<' : '=';
+  return {
+    q: `Điền dấu >, < hoặc =: ${left.join('/')} ☐ ${right.join('/')}`,
+    a: `${left.join('/')} ${sign} ${right.join('/')}`,
+    pic: twoPizzas(left, right),
+  };
+}
+
 /** Câu in phiếu bài tập: màn levelIdx (từ 0) là mức độ levelIdx + 1; pic là hình bánh (SVG). */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- trang /phieu-bai-tap gọi hàm này
 function printRound(levelIdx, rnd = Math.random) {
@@ -73,44 +91,45 @@ function printRound(levelIdx, rnd = Math.random) {
   const type = rnd() < 0.5 ? L.tasks[L.tasks.length - 1] : one(L.tasks);
   if (type === 'paint') {
     const den = one(L.dens);
-    const num = ri(1, den - 1);
-    return { q: `Tô màu ${num}/${den} cái bánh.`, a: `Tô ${num} trong ${den} miếng`, pic: pizzaPrintSvg(den) };
+    return paintItem(ri(1, den - 1), den);
   }
   if (type === 'read') {
     const den = one(L.dens);
     const num = ri(1, den - 1);
-    const filled = mix(range(0, den - 1)).slice(0, num);
-    return { q: 'Phần bánh tô màu là phân số nào?', a: `${num}/${den}`, pic: pizzaPrintSvg(den, filled) };
+    return readItem(num, den, mix(range(0, den - 1)).slice(0, num));
   }
-  if (type === 'share') {
-    const den = one(L.dens.filter((d) => d <= 6));
-    return {
-      q: `${den} bạn chia đều 1 cái bánh. Mỗi bạn được mấy phần cái bánh? (Vẽ đường cắt lên bánh nếu cần.)`,
-      a: `1/${den}`,
-      pic: pizzaPrintSvg(den, [], false),
-    };
-  }
+  if (type === 'share') return shareItem(one(L.dens.filter((d) => d <= 6)));
   const kind = one(['sameNum', 'sameDen', 'equal']);
-  let left;
-  let right;
   if (kind === 'sameNum') {
     const [a, b] = mix(L.dens.slice());
-    [left, right] = [[1, a], [1, b]];
-  } else if (kind === 'sameDen') {
+    return compareItem([1, a], [1, b]);
+  }
+  if (kind === 'sameDen') {
     const d = one(L.dens.filter((x) => x >= 3));
     const [x, y] = mix(range(1, d - 1));
-    [left, right] = [[x, d], [y, d]];
-  } else {
-    const [a, b, c, d] = one(EQUAL_PAIRS);
-    [left, right] = mix([[a, b], [c, d]]);
+    return compareItem([x, d], [y, d]);
   }
-  const diff = left[0] * right[1] - right[0] * left[1];
-  const sign = diff > 0 ? '>' : diff < 0 ? '<' : '=';
-  return {
-    q: `Điền dấu >, < hoặc =: ${left.join('/')} ☐ ${right.join('/')}`,
-    a: `${left.join('/')} ${sign} ${right.join('/')}`,
-    pic: twoPizzas(left, right),
-  };
+  const [a, b, c, d] = one(EQUAL_PAIRS);
+  const [left, right] = mix([[a, b], [c, d]]);
+  return compareItem(left, right);
+}
+
+/**
+ * Câu bé đã sai (Sổ tay lỗi sai ghi chữ của mistakeText bên dưới): đọc lại phân số trong câu để in kèm hình bánh.
+ * Câu ghi theo kiểu cũ (phân số dính liền, vd. "34") thì trả null, phiếu in câu chữ như trước.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- trang /phieu-bai-tap gọi hàm này
+function printWrong(levelIdx, text) {
+  const ok = (num, den) => den >= 2 && den <= 12 && num >= 1 && num < den;
+  let m = text.match(/^Cho xúc xích lên (\d+)\/(\d+) cái bánh$/);
+  if (m && ok(+m[1], +m[2])) return paintItem(+m[1], +m[2]);
+  m = text.match(/^Bánh cắt (\d+) miếng, (\d+) miếng có xúc xích/);
+  if (m && ok(+m[2], +m[1])) return readItem(+m[2], +m[1], range(0, +m[2] - 1));
+  m = text.match(/^(\d+) bạn chia đều 1 cái bánh/);
+  if (m && +m[1] >= 2 && +m[1] <= 12) return shareItem(+m[1]);
+  m = text.match(/^So sánh (\d+)\/(\d+) và (\d+)\/(\d+)$/);
+  if (m && ok(+m[1], +m[2]) && ok(+m[3], +m[4])) return compareItem([+m[1], +m[2]], [+m[3], +m[4]]);
+  return null;
 }
 // LEVELS-END
 

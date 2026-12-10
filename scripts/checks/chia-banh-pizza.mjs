@@ -33,4 +33,19 @@ export default function check({ loadSection, report }) {
     }
   }
   report(!bad, `Đáp án phân số: 4 lựa chọn khác nhau, đúng một đáp án bằng phân số cần tìm${bad ? ` — ${bad} lỗi` : ""}`);
+
+  // Câu bé đã sai (chữ của mistakeText) in lại được kèm hình bánh và đáp án đúng
+  const { printWrong } = loadSection("chia-banh-pizza/game.js", ["printWrong"]);
+  const cases = [
+    ["Cho xúc xích lên 3/4 cái bánh", "Tô 3 trong 4 miếng"],
+    ["Bánh cắt 6 miếng, 2 miếng có xúc xích. Phần có xúc xích là phân số nào?", "2/6"],
+    ["5 bạn chia đều 1 cái bánh. Mỗi bạn được mấy phần cái bánh?", "1/5"],
+    ["So sánh 1/3 và 1/4", "1/3 > 1/4"],
+    ["So sánh 2/4 và 4/8", "2/4 = 4/8"],
+  ];
+  const wrongOk = cases.every(([t, a]) => {
+    const it = printWrong(0, t);
+    return it && it.a === a && /^<(svg|span)/.test(it.pic);
+  }) && printWrong(0, "Cho xúc xích lên 34 cái bánh") === null;
+  report(wrongOk, "Câu bé đã sai in lại kèm hình bánh: tô, đọc, chia đều, so sánh (câu ghi kiểu cũ thì bỏ hình)");
 }
