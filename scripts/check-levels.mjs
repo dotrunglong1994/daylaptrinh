@@ -332,6 +332,16 @@ function seeded(seed) {
     }
     report(!bad, `Phiếu màn ${i + 1}: 2000 bộ số con, ${bad} bộ lỗi`);
   });
+  // Câu bé đã sai in lại kèm biểu đồ của màn: mọi câu hỏi (và câu vẽ biểu đồ) đều dựng lại được, số con nằm gọn trong trục
+  const { printWrong, questionText } = loadSection("nong-trai-bieu-do/game.js", ["printWrong", "questionText"]);
+  LEVELS.forEach((L, i) => {
+    const texts = L.questions.map((q) => questionText(L, q));
+    if (!L.read) texts.push("Đếm con vật trên cánh đồng rồi vẽ biểu đồ");
+    const items = texts.map((t) => printWrong(i, t));
+    const ok = items.every((it) => it && it.a && /^<(svg|span)/.test(it.pic)) && printWrong(i, "câu lạ") === null &&
+      Object.values(L.counts).every((c) => c <= PRINT_TOP[L.scale]);
+    report(ok, `Phiếu màn ${i + 1}: in lại ${texts.length} câu bé hay sai kèm biểu đồ`);
+  });
 }
 
 /* ---------- Thợ Dệt Hoa Văn ---------- */

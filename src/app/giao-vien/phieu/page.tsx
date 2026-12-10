@@ -76,7 +76,7 @@ export default function ClassWorksheetPage() {
       intro="Các câu dưới đây luyện lại những phần nhiều bạn trong lớp còn hay làm sai khi chơi game. Em làm vào giấy rồi nộp cho thầy cô nhé!"
       empty="Chưa có màn nào cả lớp cần ôn. Khi các bé trả lời sai trong game, phiếu sẽ có câu luyện thêm cho đúng phần đó."
       wrongTitle="Câu các bạn trong lớp đã làm sai, em làm lại nhé:"
-      answersTitle="✅ Đáp án câu luyện thêm (dành cho thầy cô)"
+      answersTitle="✅ Đáp án (dành cho thầy cô)"
       who="các bé"
     />
   );

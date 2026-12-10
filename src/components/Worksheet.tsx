@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getGame } from "@/lib/games";
-import { itemKey, loadPrintRound, makeItems, PRINTABLE, type PrintItem } from "@/lib/worksheet";
+import { itemKey, loadPrinter, makeItems, PRINTABLE, wrongItems, type PrintItem } from "@/lib/worksheet";
 
 const PER_SKILL = 5;
 const MAX_SKILLS = 6;
@@ -11,7 +11,8 @@ const MAX_SKILLS = 6;
 /** Một màn cần ôn: id game, màn (từ 0), tên màn, các câu đã làm sai */
 export type WorksheetSkill = { g: string; l: number; name: string; recent: string[] };
 
-type Sheet = { skill: WorksheetSkill; items: PrintItem[] };
+/** wrong: câu bé đã sai (có thể kèm hình, đáp án); items: câu luyện thêm */
+type Sheet = { skill: WorksheetSkill; wrong: PrintItem[]; items: PrintItem[] };
 
 /**
  * Phiếu bài tập in ra giấy: mỗi màn hay sai có các câu đã sai và 5 câu tương tự (printRound của game), đáp án ở trang cuối.
@@ -41,8 +42,12 @@ export default function Worksheet(props: {
     let alive = true;
     Promise.all(
       printable.map(async (skill) => {
-        const printRound = await loadPrintRound(skill.g);
-        return { skill, items: printRound ? makeItems(printRound, skill.l, PER_SKILL, skill.recent) : [] };
+        const printer = await loadPrinter(skill.g);
+        return {
+          skill,
+          wrong: wrongItems(printer, skill.l, skill.recent),
+          items: printer ? makeItems(printer.round, skill.l, PER_SKILL, skill.recent) : [],
+        };
       }),
     ).then((list) => {
       if (alive) setSheets({ key, list });
@@ -89,22 +94,23 @@ export default function Worksheet(props: {
       )}
       {printable.length > 0 && !ready && <p className="muted no-print">Đang soạn phiếu…</p>}
 
-      {ready?.map(({ skill, items }) => {
+      {ready?.map(({ skill, wrong, items }) => {
         const game = getGame(skill.g)!;
         return (
           <section key={`${skill.g}#${skill.l}`} className="ws-part">
             <h2>
               {game.emoji} {skill.name} <small>· {game.title}</small>
             </h2>
-            {skill.recent.length > 0 && (
+            {wrong.length > 0 && (
               <>
                 <h3>{props.wrongTitle}</h3>
                 <ol className="ws-list" start={n + 1}>
-                  {skill.recent.map((q) => {
+                  {wrong.map((it) => {
                     n++;
                     return (
-                      <li key={q}>
-                        {q}
+                      <li key={it.q}>
+                        {it.q}
+                        {it.pic && <span className="ws-pic" dangerouslySetInnerHTML={{ __html: it.pic }} />}
                         <span className="ws-line" />
                       </li>
                     );
@@ -148,15 +154,17 @@ export default function Worksheet(props: {
         </section>
       )}
 
-      {ready && ready.some((s) => s.items.length) && (
+      {ready && ready.some((s) => s.items.length || s.wrong.some((it) => it.a)) && (
         <section className="ws-part ws-answers">
           <h2>{props.answersTitle}</h2>
-          {ready.map(({ skill, items }) =>
-            items.length ? (
+          {ready.map(({ skill, wrong, items }) => {
+            // Câu đã sai chỉ vào đáp án khi game dựng lại được lời giải
+            const list = [...wrong.filter((it) => it.a), ...items];
+            return list.length ? (
               <div key={`${skill.g}#${skill.l}`}>
                 <h3>{skill.name}</h3>
                 <ul>
-                  {items.map((it) => (
+                  {list.map((it) => (
                     <li key={itemKey(it)}>
                       <span className="muted">{it.q}</span>
                       {(it.apic ?? it.pic) && <span className="ws-pic small" dangerouslySetInnerHTML={{ __html: it.apic ?? it.pic ?? "" }} />} → <b>{it.a}</b>
@@ -164,8 +172,8 @@ export default function Worksheet(props: {
                   ))}
                 </ul>
               </div>
-            ) : null,
-          )}
+            ) : null;
+          })}
         </section>
       )}
     </div>

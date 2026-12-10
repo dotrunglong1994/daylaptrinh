@@ -26,7 +26,7 @@ export default function WorksheetPage() {
       intro="Các câu dưới đây luyện lại những phần bé hay làm sai khi chơi game. Bé làm vào giấy, xong thì nhờ bố mẹ chấm nhé!"
       empty="Sổ tay lỗi sai chưa có màn nào cần ôn. Khi bé trả lời sai trong game, phiếu bài tập sẽ có câu luyện thêm cho đúng phần đó."
       wrongTitle="Câu bé đã làm sai, làm lại nhé:"
-      answersTitle="✅ Đáp án câu luyện thêm (dành cho bố mẹ)"
+      answersTitle="✅ Đáp án (dành cho bố mẹ)"
       who="bé"
     />
   );

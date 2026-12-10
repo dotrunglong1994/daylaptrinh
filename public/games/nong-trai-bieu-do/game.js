@@ -176,6 +176,30 @@ function printCounts(L, rnd) {
   }
 }
 
+// Biểu đồ in của một màn với số con cho trước (filled = false: khung trống để bé vẽ)
+function printChart(L, counts, filled) {
+  const top = PRINT_TOP[L.scale];
+  return L.chart === 'cot' ? barPrintSvg(counts, L.scale, top, filled) : picturePrintSvg(counts, L.scale, top / L.scale, filled);
+}
+
+// Câu "đếm con vật rồi vẽ biểu đồ": cánh đồng + khung trống, trang đáp án hiện biểu đồ đúng
+function drawItem(L, counts, rnd) {
+  const how = L.chart === 'cot'
+    ? `vẽ biểu đồ cột: tô mỗi cột cao bằng số con${L.scale > 1 ? ` (mỗi ô là ${L.scale} con)` : ''}`
+    : `vẽ biểu đồ tranh: vẽ mỗi ○ vào hàng của con vật${L.scale > 1 ? `, mỗi ○ là ${L.scale} con` : ''}`;
+  return {
+    q: `Đếm con vật trên cánh đồng rồi ${how}.`,
+    a: Object.keys(counts).map((k) => `${ANIMALS[k][1]} ${counts[k]}`).join(', '),
+    pic: sideBySide(fieldPrintSvg(counts, rnd), printChart(L, counts, false)),
+    apic: printChart(L, counts, true),
+  };
+}
+
+const printAnswer = (L, q) => {
+  const ans = answerOf(L, q);
+  return typeof ans === 'string' ? ANIMALS[ans][1] : `${ans} con`;
+};
+
 /** Câu in phiếu bài tập: màn tự vẽ thì một nửa là "đếm rồi vẽ biểu đồ", còn lại đọc biểu đồ vẽ sẵn. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- trang /phieu-bai-tap gọi hàm này
 function printRound(levelIdx, rnd = Math.random) {
@@ -183,19 +207,7 @@ function printRound(levelIdx, rnd = Math.random) {
   const counts = printCounts(L0, rnd);
   const L = { ...L0, counts };
   const keys = Object.keys(counts);
-  const top = PRINT_TOP[L.scale];
-  const chart = (filled) => (L.chart === 'cot' ? barPrintSvg(counts, L.scale, top, filled) : picturePrintSvg(counts, L.scale, top / L.scale, filled));
-  if (!L.read && rnd() < 0.5) {
-    const how = L.chart === 'cot'
-      ? `vẽ biểu đồ cột: tô mỗi cột cao bằng số con${L.scale > 1 ? ` (mỗi ô là ${L.scale} con)` : ''}`
-      : `vẽ biểu đồ tranh: vẽ mỗi ○ vào hàng của con vật${L.scale > 1 ? `, mỗi ○ là ${L.scale} con` : ''}`;
-    return {
-      q: `Đếm con vật trên cánh đồng rồi ${how}.`,
-      a: keys.map((k) => `${ANIMALS[k][1]} ${counts[k]}`).join(', '),
-      pic: sideBySide(fieldPrintSvg(counts, rnd), chart(false)),
-      apic: chart(true),
-    };
-  }
+  if (!L.read && rnd() < 0.5) return drawItem(L, counts, rnd);
   const types = [...new Set(L.questions.map((q) => q.q))];
   const type = types[Math.floor(rnd() * types.length)];
   const q = { q: type };
@@ -204,8 +216,20 @@ function printRound(levelIdx, rnd = Math.random) {
     const [a, b] = keys.map((k) => [rnd(), k]).sort((x, y) => x[0] - y[0]).slice(0, 2).map((x) => x[1]);
     [q.a, q.b] = counts[a] > counts[b] ? [a, b] : [b, a];
   }
-  const ans = answerOf(L, q);
-  return { q: questionText(L, q), a: typeof ans === 'string' ? ANIMALS[ans][1] : `${ans} con`, pic: chart(true) };
+  return { q: questionText(L, q), a: printAnswer(L, q), pic: printChart(L, counts, true) };
+}
+
+/**
+ * Câu bé đã sai (Sổ tay lỗi sai chỉ ghi chữ): số con của mỗi màn cố định nên dựng lại đúng biểu đồ bé đã thấy.
+ * Sai lúc vẽ biểu đồ thì in lại cánh đồng để bé đếm và vẽ.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- trang /phieu-bai-tap gọi hàm này
+function printWrong(levelIdx, text, rnd = Math.random) {
+  const L = LEVELS[levelIdx];
+  if (!L) return null;
+  if (!L.read && text.startsWith('Đếm con vật')) return drawItem(L, L.counts, rnd);
+  const q = L.questions.find((x) => questionText(L, x) === text);
+  return q ? { q: text, a: printAnswer(L, q), pic: printChart(L, L.counts, true) } : null;
 }
 // LEVELS-END
 
