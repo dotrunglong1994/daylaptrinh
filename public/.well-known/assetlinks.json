@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.daylaptrinh.app",
+      "sha256_cert_fingerprints": [
+        "55:8B:59:2C:49:CC:03:2D:6B:B9:17:07:15:88:02:5A:0C:24:D4:57:C7:09:9C:34:5B:4A:34:EE:BD:38:40:B1"
+      ]
+    }
+  }
+]

@@ -174,6 +174,11 @@ Cần Supabase và đăng nhập (giáo viên và phụ huynh đều đăng nh�
 - Góc phụ huynh có thẻ "Cài lên máy tính bảng" (`InstallCard`): nút cài trên Chrome/Android, hướng dẫn cho iPad,
   và báo khi đã tải sẵn xong (`localStorage["bhv-offline-ready"]`).
 - Kiểm tra trên Chrome: mở web một lúc khi có mạng, rồi DevTools → Network → Offline và tải lại trang.
+- **App Android (APK/AAB):** bọc web bằng Trusted Web Activity (Bubblewrap), tên gói `com.daylaptrinh.app`. App mở thẳng
+  website, nên đẩy `master` là app có bản mới. `public/.well-known/assetlinks.json` chứa vân tay SHA-256 của khóa ký để
+  Android mở toàn màn hình (không thanh địa chỉ). Thư mục `android/` (khóa ký, mật khẩu, dự án Gradle) không commit:
+  phải sao lưu riêng `android.keystore` và mật khẩu. Build lại: vào `android/`, tăng `appVersionCode` trong
+  `twa-manifest.json` rồi chạy `npx bubblewrap update` và `npx bubblewrap build`.
 
 ## Gợi ý, pháo giấy, nhạc nền (kit.js)
 
